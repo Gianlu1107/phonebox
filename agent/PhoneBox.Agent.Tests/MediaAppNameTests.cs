@@ -7,6 +7,9 @@ public sealed class MediaAppNameTests
 {
     [Theory]
     [InlineData("AppleInc.AppleMusicWin_nzyj5cx40ttqa!App", "Apple Music")]
+    [InlineData("AMAZONMOBILELLC.AMAZONMUSIC", "Amazon Music")] // #2763
+    [InlineData("AmazonMobileLLC.AmazonMusic_kc6t79cpj4tp0!AmazonMobileLLC.AmazonMusic", "Amazon Music")]
+    [InlineData("Amazon Music.exe", "Amazon Music")]
     [InlineData("SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify", "Spotify")]
     [InlineData("Chrome", "Chrome")]
     [InlineData("Claude_pzs8sxrjxfjjc", "Claude")]
