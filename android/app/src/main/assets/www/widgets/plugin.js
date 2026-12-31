@@ -1,4 +1,4 @@
-import { D, I18n, PREVIEW, bridge, cfg, curPage, pages, api, h, t, store, gotoPageRef, resolvePage, noteFrameTouch, frameSwipe } from '../main.js';
+import { D, I18n, PREVIEW, bridge, cfg, curPage, mainCount, pages, api, h, t, store, gotoPageRef, resolvePage, noteFrameTouch, frameSwipe } from '../main.js';
 import { W } from '../registry.js';
 
 // ---------------------------------------------------------------- plugin widgets (#40, docs/PLUGINS-DESIGN.md 4, 5 and 7)
@@ -410,7 +410,7 @@ export function pluginState(fields, state = D.state) {
   if (state) for (const f of fields) if (state[f] !== undefined) out[f] = state[f];
   return out;
 }
-const DATA_ENVELOPE = '{"k":"data","kind":"state","value":{},"more":true}'.length;
+const DATA_ENVELOPE = '{"k":"data","kind":"state","value":{},"more":false}'.length;
 /** A value split into messages of at most `limit` bytes including the data envelope; one value over it alone is replaced by { truncated: true }. */
 export function chunked(value, limit = MAX_CHUNK) {
   const parts = [];
@@ -572,7 +572,7 @@ W['plugin:*'] = {
         if (m.k === 'touch') { lastGesture = performance.now(); noteFrameTouch(); }
         else if (m.dir === 1 || m.dir === -1) {
           lastGesture = performance.now();
-          if (o.swipe === true && pages.length > 1) frameSwipe(m.dir);
+          if (o.swipe === true && mainCount > 1) frameSwipe(m.dir);
           else noteFrameTouch();
         }
       }
