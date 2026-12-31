@@ -14524,6 +14524,7 @@
 
   const PANEL = {
     'pt-BR': {
+      'Camera': 'Câmera',
       'No notifications match': 'No notifications match',
       'Nothing to send.': 'Nada para enviar.',
       'That message is too long (about 16 KB at most).': 'A mensagem é longa demais (no máximo cerca de 16 KB).',
