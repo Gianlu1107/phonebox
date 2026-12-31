@@ -419,6 +419,29 @@ test('Escape and Back put an enlarged camera back without opening the overview',
   await expect(big.locator('.cam-img.on')).toHaveCount(1);
 });
 
+test('Enter and Space enlarge a camera and return focus when closed', async ({ page }) => {
+  await show(page, { cameras: [CAM, CAM2], pages: TWO_CAMS });
+  const big = page.locator('.w.cam-tap');
+  await expect(big.locator('.cam-img.on')).toHaveCount(1);
+  await expect(big).toHaveAttribute('role', 'button');
+  await expect(big).toHaveAttribute('tabindex', '0');
+
+  await big.focus();
+  await page.keyboard.press('Enter');
+  const view = page.locator('.cam-big');
+  await expect(view).toBeVisible();
+  await expect(view).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(view).toHaveCount(0);
+  await expect(big).toBeFocused();
+
+  await page.keyboard.press(' ');
+  await expect(view).toBeVisible();
+  await page.evaluate(() => window.onAndroidBack());
+  await expect(view).toHaveCount(0);
+  await expect(big).toBeFocused();
+});
+
 test('without Tap to enlarge a tap leaves the camera where it is', async ({ page }) => {
   await show(page, { cameras: [CAM, CAM2], pages: TWO_CAMS });
   const other = page.locator('.w.cam:not(.cam-tap)');

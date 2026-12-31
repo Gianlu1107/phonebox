@@ -190,27 +190,37 @@ W.camera = {
 
     // Tap to enlarge: the picture, its caption and its signs move into a layer over the whole page and back, so the
     // widget keeps its place in the layout and the same two image layers go on showing the pictures
-    let view = null, watch = null, steer = null;
+    let view = null, watch = null, steer = null, returnFocus = null;
     const shrink = () => {
       if (!view) return;
       clearInterval(watch);
       if (steer) { steer.stop(); steer = null; }
       while (view.firstChild) box.append(view.firstChild);
+      const restore = returnFocus;
+      returnFocus = null;
       view.remove();
       view = null;
       if (enlarged === self) enlarged = null;
+      if (restore && restore.isConnected && alive) {
+        try { restore.focus({ preventScroll: true }); } catch (_) { restore.focus(); }
+      }
       for (const resume of resumes) resume();
     };
     const enlarge = () => {
       if (view || enlarged || !onPage()) return;
+      returnFocus = document.activeElement === box || box.contains(document.activeElement) ? box : null;
       enlarged = self;
       view = h('div', 'cam cam-big');
       view.setAttribute('role', 'dialog');
       view.setAttribute('aria-modal', 'true');
+      view.tabIndex = -1;
       while (box.firstChild) view.append(box.firstChild);
       if (control()) steer = steering(view, shrink);
       else view.addEventListener('click', () => { haptic(); shrink(); });
       document.body.append(view);
+      if (!control()) {
+        try { view.focus({ preventScroll: true }); } catch (_) { view.focus(); }
+      }
       // another page, the night screen or a Smart Stack turning away puts it back; the page's updates don't reach a
       // widget whose page is gone, so this looks for itself
       watch = setInterval(() => { if (!onPage()) shrink(); }, 400);
@@ -948,13 +958,26 @@ W.camera = {
         },
       };
     };
+    const makeTappable = () => {
+      box.classList.add('cam-tap');
+      box.tabIndex = 0;
+      box.setAttribute('role', 'button');
+      if (o.caption) box.setAttribute('aria-label', String(o.caption));
+      box.addEventListener('click', () => { haptic(); enlarge(); });
+      box.addEventListener('keydown', (e) => {
+        if (e.target !== box) return;
+        if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
+          e.preventDefault();
+          haptic();
+          enlarge();
+        }
+      });
+    };
     if (control()) {
-      box.classList.add('cam-tap');
       box.append(h('div', 'cam-hint', icon('mouse'), h('span', null, tp('Tap to control'))));
-      box.addEventListener('click', () => { haptic(); enlarge(); });
+      makeTappable();
     } else if (o.enlarge === true) {
-      box.classList.add('cam-tap');
-      box.addEventListener('click', () => { haptic(); enlarge(); });
+      makeTappable();
     }
     const resume = () => { if (visible()) loop(); };
     resumes.add(resume);
