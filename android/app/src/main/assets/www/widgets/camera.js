@@ -190,10 +190,12 @@ W.camera = {
 
     // Tap to enlarge: the picture, its caption and its signs move into a layer over the whole page and back, so the
     // widget keeps its place in the layout and the same two image layers go on showing the pictures
-    let view = null, watch = null, steer = null, returnFocus = null;
+    const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+    let view = null, watch = null, steer = null, returnFocus = null, trapFocus = null;
     const shrink = () => {
       if (!view) return;
       clearInterval(watch);
+      if (trapFocus) { document.removeEventListener('keydown', trapFocus); trapFocus = null; }
       if (steer) { steer.stop(); steer = null; }
       while (view.firstChild) box.append(view.firstChild);
       const restore = returnFocus;
@@ -218,9 +220,28 @@ W.camera = {
       if (control()) steer = steering(view, shrink);
       else view.addEventListener('click', () => { haptic(); shrink(); });
       document.body.append(view);
-      if (!control()) {
-        try { view.focus({ preventScroll: true }); } catch (_) { view.focus(); }
-      }
+      try { view.focus({ preventScroll: true }); } catch (_) { view.focus(); }
+      trapFocus = (e) => {
+        if (e.key !== 'Tab' || !view) return;
+        const items = [...view.querySelectorAll(FOCUSABLE)].filter((el) => !el.hidden && !el.closest('[hidden]') && el.getClientRects().length > 0);
+        if (!items.length) {
+          e.preventDefault();
+          try { view.focus({ preventScroll: true }); } catch (_) { view.focus(); }
+          return;
+        }
+        const first = items[0], last = items[items.length - 1], active = document.activeElement;
+        if (!view.contains(active)) {
+          e.preventDefault();
+          (e.shiftKey ? last : first).focus();
+        } else if (e.shiftKey && (active === first || active === view)) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && active === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      };
+      document.addEventListener('keydown', trapFocus);
       // another page, the night screen or a Smart Stack turning away puts it back; the page's updates don't reach a
       // widget whose page is gone, so this looks for itself
       watch = setInterval(() => { if (!onPage()) shrink(); }, 400);
@@ -962,7 +983,7 @@ W.camera = {
       box.classList.add('cam-tap');
       box.tabIndex = 0;
       box.setAttribute('role', 'button');
-      if (o.caption) box.setAttribute('aria-label', String(o.caption));
+      box.setAttribute('aria-label', String(o.caption || '').trim() || tp('Camera'));
       box.addEventListener('click', () => { haptic(); enlarge(); });
       box.addEventListener('keydown', (e) => {
         if (e.target !== box) return;
