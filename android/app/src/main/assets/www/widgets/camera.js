@@ -203,7 +203,7 @@ W.camera = {
       view.remove();
       view = null;
       if (enlarged === self) enlarged = null;
-      if (restore && restore.isConnected && alive) {
+      if (restore && restore.isConnected && alive && onPage()) {
         try { restore.focus({ preventScroll: true }); } catch (_) { restore.focus(); }
       }
       for (const resume of resumes) resume();
@@ -215,6 +215,7 @@ W.camera = {
       view = h('div', 'cam cam-big');
       view.setAttribute('role', 'dialog');
       view.setAttribute('aria-modal', 'true');
+      view.setAttribute('aria-label', String(o.caption || '').trim() || tp('Camera'));
       view.tabIndex = -1;
       while (box.firstChild) view.append(box.firstChild);
       if (control()) steer = steering(view, shrink);
@@ -223,7 +224,7 @@ W.camera = {
       try { view.focus({ preventScroll: true }); } catch (_) { view.focus(); }
       trapFocus = (e) => {
         if (e.key !== 'Tab' || !view) return;
-        const items = [...view.querySelectorAll(FOCUSABLE)].filter((el) => !el.hidden && !el.closest('[hidden]') && el.getClientRects().length > 0);
+        const items = [...view.querySelectorAll(FOCUSABLE)].filter((el) => !el.hidden && !el.closest('[hidden]') && !el.classList.contains('cam-type') && el.getClientRects().length > 0);
         if (!items.length) {
           e.preventDefault();
           try { view.focus({ preventScroll: true }); } catch (_) { view.focus(); }
@@ -979,11 +980,16 @@ W.camera = {
         },
       };
     };
+    // A button hides its children from screen readers, so carry the alert state in the box name while shown.
+    const boxName = () => {
+      const name = String(o.caption || '').trim() || tp('Camera');
+      return frame && !frame.hidden ? `${name}, ${frame.getAttribute('aria-label')}` : name;
+    };
     const makeTappable = () => {
       box.classList.add('cam-tap');
       box.tabIndex = 0;
       box.setAttribute('role', 'button');
-      box.setAttribute('aria-label', String(o.caption || '').trim() || tp('Camera'));
+      box.setAttribute('aria-label', boxName());
       box.addEventListener('click', () => { haptic(); enlarge(); });
       box.addEventListener('keydown', (e) => {
         if (e.target !== box) return;
@@ -1007,7 +1013,10 @@ W.camera = {
       needs: frame ? ['tick', 'push'] : undefined, // without a key the widget does not hear of pushed values at all
       update(kind) {
         // own keys only: "__proto__" or "constructor" must not find something on every object
-        if (kind === 'push') frame.hidden = !pushIsOn(Object.prototype.hasOwnProperty.call(D.push, alertKey) ? D.push[alertKey] : null);
+        if (kind === 'push') {
+          frame.hidden = !pushIsOn(Object.prototype.hasOwnProperty.call(D.push, alertKey) ? D.push[alertKey] : null);
+          if (box.getAttribute('role') === 'button') box.setAttribute('aria-label', boxName());
+        }
         else if (visible()) loop();
       },
       destroy() {
