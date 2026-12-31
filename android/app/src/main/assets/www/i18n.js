@@ -15603,6 +15603,37 @@
     Object.assign(PANEL[lang], { 'None of the picked devices is connected': text });
   }
 
+  const CAMERA_PANEL = {
+    tr: "Kamera",
+    de: "Kamera",
+    fr: "Caméra",
+    es: "Cámara",
+    it: "Telecamera",
+    pt: "Câmara",
+    "pt-BR": "Câmera",
+    ro: "Cameră",
+    nl: "Camera",
+    pl: "Kamera",
+    ru: "Камера",
+    el: "Κάμερα",
+    vi: "Camera",
+    zh: "摄像头",
+    ja: "カメラ",
+    ko: "카메라",
+    id: "Kamera",
+    th: "กล้อง",
+    uk: "Камера",
+    hi: "कैमरा",
+    cs: "Kamera",
+    ar: "كاميرا",
+    fa: "دوربین",
+    "zh-Hant": "相機",
+  };
+  for (const [lang, text] of Object.entries(CAMERA_PANEL)) {
+    if (!PANEL[lang]) PANEL[lang] = {};
+    Object.assign(PANEL[lang], { 'Camera': text });
+  }
+
   const WATER_CATALOG = {
     "tr": {
       "Water intake": "Su tüketimi",
