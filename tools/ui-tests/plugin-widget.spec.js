@@ -608,3 +608,42 @@ setTimeout(function () {
   expect(heard).not.toContain('evil');
   expect(heard).toContain('pc');
 });
+
+test('a visible plugin does not open its frame if its recovery marker cannot be written', async ({ page }) => {
+  await open(page, {
+    before: (p) => p.addInitScript(() => {
+      const orig = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (k, v) {
+        if (k === 'pb-plugin-run' && v !== '{}') throw new DOMException('Quota exceeded', 'QuotaExceededError');
+        return orig.call(this, k, v);
+      };
+    }),
+  });
+  await expect(note(page)).toHaveText('Plugins are off on this device: it cannot restart a panel that a plugin freezes');
+  await expect(page.locator('.w-plugin iframe.plugin-frame')).toHaveCount(0);
+});
+
+test('chunked measures the whole serialized data message including envelope overhead', async ({ page }) => {
+  await page.goto('/panel/');
+  const sizes = await page.evaluate(async () => {
+    const { chunked } = await import('/panel/widgets/plugin.js');
+    const limit = 200;
+    const parts = chunked({ a: 'x'.repeat(80), b: 'y'.repeat(80), c: 'z'.repeat(80) }, limit);
+    return parts.map((value) => JSON.stringify({ k: 'data', kind: 'state', value, more: true }).length);
+  });
+  expect(sizes.length).toBeGreaterThan(1);
+  for (const s of sizes) expect(s).toBeLessThanOrEqual(200);
+});
+
+test('a swipe inside a plugin counts as activity when there is only one page', async ({ page }) => {
+  await open(page, {
+    pages: [{ id: 'one', title: 'One', enabled: true, widgets: [widget({ options: { swipe: true } })] }],
+    bundleFor: swipeBundle,
+  });
+  const frame = await pluginFrame(page);
+  await expect.poll(() => frame.evaluate(() => typeof window.__send)).toBe('function');
+  await page.waitForTimeout(1500);
+  const before = await lastTouch(page);
+  await frame.evaluate(() => window.__send({ k: 'swipe', dir: 1 }, 1));
+  await expect.poll(() => lastTouch(page)).toBeGreaterThan(before);
+});
