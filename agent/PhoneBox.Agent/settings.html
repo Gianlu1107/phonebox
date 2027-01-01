@@ -5832,6 +5832,7 @@ async function loadPlugins(refresh = true) {
     pluginData = null;
     $('pluginList').replaceChildren(h('p', { class: 'hint' }, t('s.plugins.unavailable')));
     queuePreview(); // the preview must not keep announcing plugins the list can no longer vouch for
+    if (refresh) refreshCatalog(); // keep the widget catalog in sync even when the plugin list cannot be read (#1669)
     return;
   }
   pluginData = body;
@@ -5869,13 +5870,18 @@ const pluginBox = (id) => document.getElementById('plugin-box-' + id);
 
 // the layout editor's widget list is the agent's catalog, which holds the widgets of the plugins that are on: it is read
 // again after every change to a plugin, so a plugin that was just switched on can be placed and one switched off is gone
+let catalogSeq = 0;
 async function refreshCatalog() {
   if (!catalogRaw || !cfg) return; // the page is still loading: it reads the catalog itself
+  const seq = ++catalogSeq;
+  let next;
   try {
     const res = await fetch('/api/catalog');
     if (!res.ok) return;
-    catalogRaw = await res.json();
+    next = await res.json();
   } catch (_) { return; }
+  if (seq !== catalogSeq) return; // superseded by a newer catalog refresh (#1669)
+  catalogRaw = next;
   localizeCatalog();
   renderPalette(); renderCanvas(); renderInspector();
 }
