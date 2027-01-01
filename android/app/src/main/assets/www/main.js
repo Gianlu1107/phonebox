@@ -5864,6 +5864,7 @@ function renderGraphicsBtn(keepMenu = false) {
   b.title = t('panel.graphicsHint');
   b.setAttribute('aria-expanded', String(!menu.hidden));
   b.replaceChildren(icon('image', 'm'), `${t('panel.graphics')}: ${label}`);
+  const focusedMode = menu.contains(document.activeElement) ? document.activeElement.dataset.mode : '';
   menu.replaceChildren(...[['auto', 'panel.graphicsAuto'], ['hardware', 'panel.graphicsHardware'], ['safe', 'panel.graphicsSafe']].map(([mode, key]) => {
     const c = h('button', 'ov-pc' + (g.mode === mode ? ' on' : ''), t(key));
     c.dataset.mode = mode;
@@ -5871,6 +5872,7 @@ function renderGraphicsBtn(keepMenu = false) {
     c.addEventListener('click', (e) => { e.stopPropagation(); haptic(); chooseGraphics(mode); });
     return c;
   }));
+  if (focusedMode && !menu.hidden) menu.querySelector(`button[data-mode="${focusedMode}"]`)?.focus();
 }
 
 function chooseGraphics(mode) {
