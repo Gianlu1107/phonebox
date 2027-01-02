@@ -140,12 +140,29 @@ public static class Lan
     {
         try
         {
-            using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(2) };
+            using var handler = new HttpClientHandler { UseProxy = false };
+            using var http = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(2) };
             using var response = http.GetAsync($"http://127.0.0.1:{port}/api/update", HttpCompletionOption.ResponseHeadersRead)
                 .GetAwaiter().GetResult();
             return true;
         }
-        catch { return false; }
+        catch
+        {
+            // If the port is a PhoneBoxAgent TLS listener (e.g. USB/LAN port), plain HTTP fails; check HTTPS too.
+            try
+            {
+                using var tlsHandler = new HttpClientHandler
+                {
+                    UseProxy = false,
+                    ServerCertificateCustomValidationCallback = HttpClientHandler.DangerousAcceptAnyServerCertificateValidator
+                };
+                using var https = new HttpClient(tlsHandler) { Timeout = TimeSpan.FromSeconds(2) };
+                using var response = https.GetAsync($"https://127.0.0.1:{port}/api/update", HttpCompletionOption.ResponseHeadersRead)
+                    .GetAwaiter().GetResult();
+                return true;
+            }
+            catch { return false; }
+        }
     }
 
     private static bool DefaultKillAndWait(int pid)
